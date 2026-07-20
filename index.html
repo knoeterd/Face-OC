@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gezicht Generator</title>
+  <meta name="theme-color" content="#111827" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #141b31;
+      --panel-2: #1b2440;
+      --text: #edf2ff;
+      --muted: #aab6d4;
+      --line: #334066;
+      --accent: #8aa6ff;
+      --accent-2: #a78bfa;
+      --accent-3: #22d3ee;
+      --good: #4ade80;
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --shadow: 0 18px 50px rgba(0,0,0,.28);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(180deg, #0b1020 0%, #10162a 100%);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+    .panel {
+      background: rgba(20, 27, 49, .96);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .sidebar {
+      position: sticky;
+      top: 18px;
+      align-self: start;
+      padding: 18px;
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    h1 { font-size: 1.85rem; line-height: 1.1; }
+    h2 { font-size: 1.12rem; }
+    h3 { font-size: 1rem; }
+    p, .small { color: var(--muted); line-height: 1.45; }
+    .grid-btns, .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    button, select, input {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #11192f;
+      color: var(--text);
+      padding: 10px 12px;
+      font: inherit;
+    }
+    button {
+      cursor: pointer;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+    }
+    button:hover, select:hover, input:hover { border-color: var(--accent); }
+    button:hover { transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, #6f8ef7, #9f7aea); border: none; }
+    .btn-secondary { background: linear-gradient(135deg, #15213f, #18264a); }
+    .btn-danger { background: linear-gradient(135deg, #57152a, #7b1837); }
+    .btn-tiny { padding: 7px 10px; font-size: .9rem; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: rgba(255,255,255,.02);
+      font-size: .86rem;
+    }
+    .toggle-box {
+      margin: 10px 0 14px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,.02);
+    }
+    .toggle-box label {
+      display: flex; align-items: center; gap: 10px; font-weight: 600;
+    }
+    .toggle-box .subrow { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+    .main { display: grid; gap: 18px; }
+    .summary, .generator-box { padding: 18px; }
+    .summary-output {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.02);
+      border-radius: 14px;
+      padding: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .prompt-output {
+      margin-top: 12px;
+      border: 1px dashed var(--line);
+      background: rgba(255,255,255,.015);
+      border-radius: 14px;
+      padding: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      color: #d8e0fb;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.02);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .stat strong { display:block; font-size: 1.1rem; }
+    .feature-gen {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+    }
+    .section {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      padding-bottom: 10px;
+    }
+    .section-tools { display:flex; flex-wrap: wrap; gap: 8px; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02));
+      padding: 12px;
+      min-height: 140px;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 8px;
+    }
+    .card .label {
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap:10px;
+      font-weight: 700;
+      color: #dce5ff;
+    }
+    .tag {
+      font-size: .76rem;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 8px;
+    }
+    .value {
+      font-size: .96rem;
+      line-height: 1.45;
+      color: #eef3ff;
+      background: rgba(0,0,0,.12);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 66px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .lock.active {
+      border-color: var(--good);
+      color: #dbffe8;
+      background: rgba(74, 222, 128, .14);
+    }
+    details {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(255,255,255,.02);
+    }
+    summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 12px 14px;
+      font-weight: 700;
+    }
+    summary::-webkit-details-marker { display: none; }
+    .details-inner { padding: 0 14px 14px; }
+    .footer-note { padding: 12px 0 0; color: var(--muted); font-size: .9rem; }
+    @media (max-width: 1080px) {
+      .wrap { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <aside class="panel sidebar">
+      <h1>Gezicht Generator</h1>
+      <p>Puur gefocust op gezichten, feature-posities, huiddetails, uitdrukking en optionele fantasy of cyberware. Veel losse onderdelen, zodat je niet steeds een heel hoofd hoeft te slopen voor één mondhoogte.</p>
+
+      <div class="grid-btns">
+        <button class="btn-primary" id="generateAllBtn">Genereer alles</button>
+        <button class="btn-secondary" id="randomizeVisibleBtn">Genereer zichtbare opties</button>
+        <button class="btn-secondary" id="unlockAllBtn">Ontgrendel alles</button>
+        <button class="btn-danger" id="clearHistoryBtn">Wis geschiedenis</button>
+      </div>
+
+      <div class="toggle-box">
+        <label><input type="checkbox" id="expressionToggle" checked /> Uitdrukking opnemen</label>
+        <div class="subrow">
+          <select id="expressionLevel">
+            <option value="subtle">Subtiel</option>
+            <option value="clear">Duidelijk</option>
+            <option value="intense">Intens</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toggle-box">
+        <label><input type="checkbox" id="fantasyToggle" /> Fantasy opnemen</label>
+        <div class="subrow">
+          <select id="fantasyLevel">
+            <option value="subtle">Subtiel fantasy</option>
+            <option value="clear">Zichtbaar fantasy</option>
+            <option value="wild">Vol fantasy</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toggle-box">
+        <label><input type="checkbox" id="cyberToggle" /> Cyberware opnemen</label>
+        <div class="subrow">
+          <select id="cyberLevel">
+            <option value="subtle">Subtiele cyberware</option>
+            <option value="clear">Zichtbare cyberware</option>
+            <option value="heavy">Zware cyberware</option>
+          </select>
+        </div>
+      </div>
+
+      <details open>
+        <summary>Genereer één feature</summary>
+        <div class="details-inner">
+          <div class="feature-gen">
+            <select id="featureSelect"></select>
+            <button class="btn-secondary" id="rollOneBtn">Rol feature</button>
+            <button class="btn-secondary" id="lockOneBtn">Lock/Unlock</button>
+          </div>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Seed en geschiedenis</summary>
+        <div class="details-inner">
+          <div style="display:grid; gap:8px;">
+            <input id="seedInput" placeholder="Optionele seed (tekst of getal)" />
+            <div class="grid-btns" style="margin:0;">
+              <button class="btn-secondary" id="applySeedBtn">Gebruik seed</button>
+              <button class="btn-secondary" id="newSeedBtn">Nieuwe seed</button>
+            </div>
+            <select id="historySelect"></select>
+            <div class="grid-btns" style="margin:0;">
+              <button class="btn-secondary" id="loadHistoryBtn">Laad uit geschiedenis</button>
+              <button class="btn-secondary" id="saveCurrentBtn">Bewaar huidige</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="pill-row">
+        <span class="pill" id="featureCountPill">0 features</span>
+        <span class="pill" id="optionCountPill">0 opties</span>
+        <span class="pill">PWA klaar</span>
+      </div>
+
+      <div class="footer-note">Na upload naar GitHub Pages kun je deze op beginscherm zetten als app-achtige site op iPhone of iPad.</div>
+    </aside>
+
+    <main class="main">
+      <section class="panel summary">
+        <h2>Samenvatting</h2>
+        <div class="stats">
+          <div class="stat"><strong id="statFeatures">0</strong><span class="small">Actieve features</span></div>
+          <div class="stat"><strong id="statSeed">—</strong><span class="small">Huidige seed</span></div>
+          <div class="stat"><strong id="statMode">Mens</strong><span class="small">Actieve modi</span></div>
+        </div>
+        <div class="summary-output" id="summaryOutput"></div>
+        <div class="prompt-output" id="promptOutput"></div>
+        <div class="controls" style="margin-top:12px;">
+          <button class="btn-primary" id="copySummaryBtn">Kopieer beschrijving</button>
+          <button class="btn-secondary" id="copyPromptBtn">Kopieer tekenprompt</button>
+        </div>
+      </section>
+
+      <section class="panel generator-box" id="sectionsHost"></section>
+    </main>
+  </div>
+
+  <script>
+  const DATA = {
+    structure: {
+      title: 'Botstructuur & proporties',
+      items: {
+        overallFaceShape: ['ovaal', 'lang ovaal', 'zacht rond', 'hartvormig', 'diamantvormig', 'vierkant', 'rechthoekig', 'omgekeerde driehoek', 'peerachtig', 'breed ovaal', 'fijn en smal', 'kort en breed'],
+        faceLength: ['erg kort gezicht', 'kort gezicht', 'gemiddelde gezichtslengte', 'iets lang gezicht', 'lang gezicht', 'zeer lang gezicht'],
+        faceWidth: ['smalle gezichtsbasis', 'ietwat smal gezicht', 'gemiddelde gezichtsbasis', 'redelijk breed gezicht', 'breed gezicht', 'erg breed gezicht'],
+        foreheadHeight: ['lage voorhoofdhoogte', 'iets lager voorhoofd', 'gemiddeld voorhoofd', 'hoog voorhoofd', 'erg hoog voorhoofd'],
+        foreheadWidth: ['smal voorhoofd', 'gemiddeld voorhoofd', 'breed voorhoofd', 'erg breed voorhoofd'],
+        temples: ['subtiel ingevallen slapen', 'vlakke slapen', 'rondere slapen', 'bredere slapen'],
+        browRidge: ['nauwelijks zichtbare wenkbrauwboog', 'zachte wenkbrauwboog', 'gemiddelde brow ridge', 'duidelijk uitstekende brow ridge', 'sterk uitgesproken brow ridge'],
+        cheekboneHeight: ['lage jukbeenderen', 'gemiddelde jukbeenderen', 'hoge jukbeenderen', 'erg hoge jukbeenderen'],
+        cheekboneWidth: ['subtiele jukbeenderen', 'matige breedte in de jukbeenderen', 'brede jukbeenderen', 'erg brede jukbeenderen'],
+        cheeks: ['volle wangen', 'zachte wangen', 'neutrale wangen', 'iets ingevallen wangen', 'sterk ingevallen wangen', 'gespannen vlakke wangen'],
+        midfaceHeight: ['korte midface', 'iets korte midface', 'gemiddelde midface', 'lange midface', 'erg lange midface'],
+        jawShape: ['zachte kaaklijn', 'subtiel gedefinieerde kaak', 'duidelijke kaaklijn', 'hoekige kaaklijn', 'brede sterke kaak'],
+        jawWidth: ['smalle kaak', 'gemiddelde kaakbreedte', 'brede kaak', 'erg brede kaak'],
+        chinShape: ['rond kinnetje', 'zacht afgeronde kin', 'neutrale kin', 'vierkante kin', 'puntige kin', 'gespleten kin'],
+        chinProjection: ['ingetrokken kin', 'iets terugliggende kin', 'gemiddelde kinprojectie', 'iets uitstekende kin', 'sterk uitstekende kin'],
+        chinHeight: ['korte kin', 'gemiddelde kinhoogte', 'lange kin', 'erg lange kin'],
+        profileBalance: ['delicaat profiel', 'vrij recht profiel', 'gebalanceerd profiel', 'sterk profiel', 'ongewone profielverhouding']
+      }
+    },
+    placement: {
+      title: 'Plaatsing van features',
+      items: {
+        eyeSpacing: ['dicht op elkaar staande ogen', 'iets dicht geplaatste ogen', 'gemiddelde oogafstand', 'iets wijd geplaatste ogen', 'wijd geplaatste ogen'],
+        eyeHeightPlacement: ['hoog geplaatste ogen', 'iets hoog geplaatste ogen', 'gemiddelde ooghoogte', 'iets laag geplaatste ogen', 'laag geplaatste ogen'],
+        browToEyeDistance: ['wenkbrauwen dicht op de ogen', 'korte afstand tussen brow en oog', 'gemiddelde brow-oogafstand', 'ruime brow-oogafstand', 'grote brow-oogafstand'],
+        noseStart: ['lage neusaanzet', 'iets lage neusaanzet', 'gemiddelde neusaanzet', 'hoge neusaanzet', 'erg hoge neusaanzet'],
+        noseLength: ['korte neuslengte', 'iets korte neus', 'gemiddelde neuslengte', 'lange neus', 'erg lange neus'],
+        noseToMouthDistance: ['korte afstand tussen neus en mond', 'iets korte neus-mondafstand', 'gemiddelde neus-mondafstand', 'lange neus-mondafstand', 'erg lange neus-mondafstand'],
+        mouthHeightPlacement: ['hoog geplaatste mond', 'iets hoog geplaatste mond', 'gemiddelde mondhoogte', 'iets laag geplaatste mond', 'laag geplaatste mond'],
+        mouthWidthPlacement: ['smalle mond ten opzichte van het gezicht', 'iets smalle mondbreedte', 'gemiddelde mondbreedte', 'brede mond', 'erg brede mond'],
+        lowerFaceRatio: ['korte onderhelft van het gezicht', 'iets korte onderhelft', 'gebalanceerde onderhelft', 'lange onderhelft', 'erg lange onderhelft'],
+        earHeightPlacement: ['hoog geplaatste oren', 'gemiddelde oorhoogte', 'iets lage oorplaatsing', 'laag geplaatste oren'],
+        earAngle: ['oren dicht tegen het hoofd', 'licht uitstekende oren', 'zichtbaar uitstekende oren'],
+        asymmetryLevel: ['bijna symmetrisch', 'subtiele natuurlijke asymmetrie', 'gemiddelde natuurlijke asymmetrie', 'duidelijke asymmetrie tussen links en rechts']
+      }
+    },
+    brows: {
+      title: 'Wenkbrauwen',
+      items: {
+        browDensity: ['heel lichte wenkbrauwen', 'fijne wenkbrauwen', 'gemiddelde dichtheid', 'volle wenkbrauwen', 'erg dikke wenkbrauwen'],
+        browShape: ['vrij rechte wenkbrauwen', 'zacht gebogen wenkbrauwen', 'hoge boog in de wenkbrauwen', 'platte rechte wenkbrauwen', 'korte compacte wenkbrauwen', 'lange sierlijke wenkbrauwen'],
+        browLength: ['korte wenkbrauwen', 'gemiddelde wenkbrauwlengte', 'lange wenkbrauwen'],
+        browTail: ['aflopende wenkbrauwstaarten', 'neutrale brow tail', 'iets opwaartse brow tail'],
+        browTexture: ['netjes getrimd', 'pluizig en natuurlijk', 'borstelige textuur', 'fijne losse haartjes zichtbaar', 'scherp gestyled'],
+        browColor: ['erg licht', 'iets lichter dan het haar', 'ongeveer gelijk aan het haar', 'iets donkerder dan het haar', 'veel donkerder dan het haar']
+      }
+    },
+    eyes: {
+      title: 'Ogen',
+      items: {
+        eyeShape: ['amandelvormige ogen', 'ronde ogen', 'smalle ogen', 'zwaar halfgesloten ogen', 'lichte downturned eyes', 'opwaarts lopende ooghoeken', 'prominente grote ogen', 'diepliggende ogen'],
+        eyeSize: ['kleine ogen', 'iets kleine ogen', 'gemiddelde ooggrootte', 'grote ogen', 'erg grote ogen'],
+        upperLid: ['strak bovenooglid', 'subtiele zichtbare crease', 'duidelijke crease', 'zwaar ooglid', 'hooded eyes'],
+        lowerLid: ['gladde onderooglijn', 'subtiele onderoogplooi', 'zachte puffiness onder de ogen', 'uitgesproken onderooglijnen', 'donkerder vermoeide onderogen'],
+        lashDensity: ['nauwelijks opvallende wimpers', 'fijne wimpers', 'gemiddelde wimpers', 'volle wimpers', 'erg lange of dichte wimpers'],
+        irisSize: ['kleine irissen', 'gemiddelde irissen', 'grote irissen'],
+        irisColor: ['donkerbruin', 'warm bruin', 'lichtbruin', 'amber', 'hazel', 'groen', 'grijsgroen', 'staalgrijs', 'lichtgrijs', 'koel blauw', 'diep blauw', 'bijna zwart'],
+        scleraVisibility: ['nauwelijks wit zichtbaar rond de iris', 'gemiddelde sclera-zichtbaarheid', 'meer zichtbaar oogwit'],
+        eyeFocus: ['zachte ontspannen blik', 'directe vaste blik', 'voorzichtige blik', 'kritische blik', 'afwezige blik', 'wantrouwige blik', 'nieuwsgierige blik'],
+        crowFeet: ['geen zichtbare kraaienpootjes', 'fijne lijntjes aan de ooghoeken', 'duidelijkere kraaienpootjes'],
+        undereyeShadow: ['geen duidelijke schaduw onder de ogen', 'subtiele schaduw', 'gemiddelde schaduw', 'diepere schaduw onder de ogen']
+      }
+    },
+    nose: {
+      title: 'Neus',
+      items: {
+        noseBridge: ['rechte neusbrug', 'subtiel concave neusbrug', 'subtiel convex neusbrug', 'duidelijk scherpe neusbrug', 'zachte lage neusbrug'],
+        noseBridgeWidth: ['smalle neusbrug', 'gemiddelde neusbrugbreedte', 'brede neusbrug'],
+        noseTip: ['zacht afgeronde neuspunt', 'fijne smalle neuspunt', 'licht opwaartse neuspunt', 'stevige gedefinieerde neuspunt', 'iets afhangende neuspunt', 'bolle neuspunt'],
+        nostrilSize: ['kleine neusgaten', 'gemiddelde neusgaten', 'wijdere neusgaten'],
+        alarWidth: ['smalle neusvleugels', 'gemiddelde neusvleugels', 'brede neusvleugels'],
+        columella: ['verborgen columella', 'gemiddelde columella-zichtbaarheid', 'licht zichtbare columella'],
+        noseProjection: ['platte neusprojectie', 'subtiele projectie', 'gemiddelde neusprojectie', 'duidelijke neusprojectie', 'sterk uitstekende neus'],
+        noseTexture: ['gladde neushuid', 'subtiel getextureerde neushuid', 'zichtbare poriën op de neus', 'licht glanzende T-zone'],
+        noseSymmetry: ['erg symmetrische neus', 'subtiele natuurlijke asymmetrie in de neus', 'licht scheve neusstand']
+      }
+    },
+    mouth: {
+      title: 'Mond & lippen',
+      items: {
+        lipVolumeUpper: ['dunne bovenlip', 'iets dunne bovenlip', 'gemiddelde bovenlip', 'volle bovenlip', 'erg volle bovenlip'],
+        lipVolumeLower: ['dunne onderlip', 'gemiddelde onderlip', 'volle onderlip', 'erg volle onderlip'],
+        cupidBow: ['zachte cupido-boog', 'gemiddelde cupido-boog', 'scherpe duidelijke cupido-boog', 'nauwelijks gedefinieerde cupido-boog'],
+        lipShape: ['vrij rechte lipvorm', 'hartvormige lippen', 'zachte ronde lipvorm', 'brede platte lipvorm', 'fijne smalle lipvorm'],
+        mouthCorners: ['neutrale mondhoeken', 'iets neerwaartse mondhoeken', 'iets opwaartse mondhoeken', 'asymmetrische mondhoeken'],
+        philtrum: ['korte philtrum', 'gemiddelde philtrum', 'lange philtrum', 'erg duidelijke philtrumgroef'],
+        lipTexture: ['gladde liptextuur', 'subtiele lipribbels', 'duidelijke verticale liptextuur', 'droge licht gescheurde lippen'],
+        teethVisibility: ['geen tanden zichtbaar', 'tipje van de boventanden zichtbaar', 'bovenste tanden licht zichtbaar', 'iets van beide tandrijen zichtbaar'],
+        teethShape: ['rechte even tanden', 'iets onregelmatige tanden', 'klein centraal spleetje', 'scherpere canines', 'kleine tandasymmetrie'],
+        smileLine: ['nauwelijks lachlijnen', 'subtiele nasolabiale lijnen', 'zichtbare lachlijnen']
+      }
+    },
+    ears: {
+      title: 'Oren & aangrenzende details',
+      items: {
+        earSize: ['kleine oren', 'gemiddelde oren', 'grote oren'],
+        lobeType: ['aangehechte oorlellen', 'losse oorlellen', 'kleine oorlellen', 'grote oorlellen'],
+        helixShape: ['fijne helix', 'gemiddelde helix', 'sterk gevouwen helix'],
+        earDetail: ['gladde oorrand', 'duidelijke oorstructuur', 'wat grilligere oorvorm'],
+        sideburnArea: ['schone slaapzone', 'lichte babyhaartjes bij de oren', 'duidelijk zichtbare sideburns', 'zachte pluizige haartjes langs de oren']
+      }
+    },
+    skin: {
+      title: 'Huid, teint & textuur',
+      items: {
+        skinDepth: ['zeer lichte huid', 'lichte huid', 'licht-medium huid', 'medium huid', 'medium-donkere huid', 'donkere huid', 'zeer donkere huid'],
+        undertone: ['koele ondertoon', 'neutrale ondertoon', 'warme ondertoon', 'olijfondertoon', 'gouden ondertoon', 'roodachtige ondertoon'],
+        skinTexture: ['gladde huid', 'zachte realistische huidtextuur', 'zichtbare poriën', 'duidelijk getextureerde huid', 'ietwat ruwe huidtextuur'],
+        skinFinish: ['matte huid', 'natuurlijke satin finish', 'licht glanzende huid', 'glans op T-zone'],
+        blushTone: ['nauwelijks roodheid', 'subtiele natuurlijke blos', 'zichtbare blos op wangen', 'roodheid over neus en wangen'],
+        sunExposure: ['geen zonneschade zichtbaar', 'lichte zonnekus op de huid', 'subtiele zonsproeten', 'zichtbare zonnevlekjes'],
+        pores: ['fijne poriën', 'gemiddelde poriën', 'zichtbare grotere poriën rond neus en wangen'],
+        skinMarks: ['vrij egale huid', 'hier en daar kleine huidoneffenheden', 'enkele puistjes of textuur', 'meer verspreide kleine oneffenheden']
+      }
+    },
+    details: {
+      title: 'Gezichtsdetails & extra’s',
+      items: {
+        frecklesPattern: ['geen sproetjes', 'lichte neus-sproetjes', 'sproetjes over neus en wangen', 'dichte sproetjes over middengezicht', 'verspreide sproetjes over het hele gezicht', 'zonsproeten geconcentreerd op jukbeenderen'],
+        moles: ['geen opvallende moedervlekken', 'één subtiele moedervlek', 'enkele kleine moedervlekjes', 'een opvallende beauty mark', 'verspreide kleine moedervlekjes'],
+        scars: ['geen zichtbare littekens', 'fijn litteken door een wenkbrauw', 'subtiel litteken op de wang', 'oud litteken op de bovenlip', 'klein litteken op de kin', 'meerdere kleine littekens', 'duidelijk diagonaal litteken over een wang'],
+        acneScars: ['geen acne-littekens', 'lichte acne-littekens op de wangen', 'verspreide textuur van oude acne', 'zichtbaardere acne-littekens'],
+        birthmark: ['geen zichtbare geboortevlek', 'kleine geboortevlek bij de kaak', 'zachte geboortevlek bij slaap of wang', 'opvallendere geboortevlek aan één zijde'],
+        dimples: ['geen kuiltjes', 'subtiele kuiltjes', 'duidelijke kuiltjes in beide wangen', 'één enkel kuiltje'],
+        facialHair: ['geen gezichtshaar', 'fijne babyhaartjes', 'lichte stoppels', 'netjes getrimde stoppels', 'snor', 'snor met korte baard', 'scherp gevormde baardlijn', 'vollere korte baard'],
+        piercings: ['geen piercings', 'enkele oorpiercing', 'meerdere oorpiercings', 'neuspiercing', 'septum', 'labret', 'wenkbrauwpiercing', 'bridge piercing', 'oor- en neuspiercings gecombineerd', 'subtiel medusa-piercing'],
+        makeupAmount: ['geen make-up', 'nauwelijks zichtbare make-up', 'lichte dagelijkse make-up', 'strakke gedefinieerde make-up', 'glamoureuze make-up', 'grungy uitgelopen make-up'],
+        makeupFocus: ['geen specifieke make-upfocus', 'nadruk op eyeliner', 'nadruk op lipkleur', 'zachte blushfocus', 'natuurlijke contour', 'smokey eyes', 'graphic liner'],
+        glasses: ['geen bril', 'dunne metalen bril', 'ronde bril', 'rechthoekige bril', 'transparant montuur', 'zonnebril op het hoofd'],
+        wrinkles: ['bijna geen rimpels', 'fijne voorhoofdlijntjes', 'lichte lijntjes rond mond en ogen', 'zichtbare expressielijnen'],
+        facePaint: ['geen face paint', 'subtiele beauty marks of sterretjes', 'kleine artistieke streepjes', 'vollediger creatieve face paint']
+      }
+    },
+    hair: {
+      title: 'Haarlijn & omlijsting',
+      items: {
+        hairline: ['rechte haarlijn', 'ronde haarlijn', 'iets widow’s peak', 'duidelijke widow’s peak', 'onregelmatige natuurlijke haarlijn', 'hoge haarlijn', 'lage haarlijn'],
+        babyHairs: ['nauwelijks babyhaartjes', 'subtiele babyhaartjes', 'zachte losse lokjes langs haarlijn', 'gestylde babyhaartjes'],
+        parting: ['geen duidelijke scheiding zichtbaar', 'middenscheiding', 'lichte zijscheiding', 'diepe zijscheiding'],
+        fringe: ['geen pony', 'luchtige pony', 'rechte pony', 'gordijnpony', 'korte baby bangs', 'losse gezichtsframing'],
+        frameLength: ['kaal of volledig uit beeld', 'korte omlijstende haartjes', 'lange gezichtsomlijstende lokken', 'krullen of golven rond het gezicht'],
+        hairTextureFront: ['steil bij het gezicht', 'lichte slag', 'zachte golven', 'duidelijke krullen', 'strakke coils'],
+        visibleHairColor: ['zwart', 'donkerbruin', 'mediumbruin', 'lichtbruin', 'kastanjebruin', 'koper', 'donkerblond', 'blond', 'platinum blond', 'grijs', 'wit', 'geverfd in een onnatuurlijke kleur']
+      }
+    },
+    expression: {
+      title: 'Gezichtsuitdrukking',
+      items: {
+        baseExpression: ['volledig neutrale uitdrukking', 'zachte ontspannen uitdrukking', 'lichte glimlach', 'gesloten halve glimlach', 'voorzichtige glimlach', 'grijns', 'serieuze uitdrukking', 'strakke beheerste uitdrukking', 'afwezige uitdrukking', 'twijfelende uitdrukking', 'boze uitdrukking', 'geërgerde uitdrukking', 'verdrietige uitdrukking', 'vermoeide uitdrukking', 'nieuwsgierige uitdrukking', 'speelse uitdrukking'],
+        browExpression: ['wenkbrauwen in rust', 'licht opgetrokken wenkbrauwen', 'één wenkbrauw opgetrokken', 'wenkbrauwen licht gefronst', 'duidelijk gefronste wenkbrauwen', 'zachte bezorgde brow tension'],
+        eyeExpression: ['rustige ogen', 'glimlach in de ogen', 'vernauwde oplettende ogen', 'wijdere verbaasde ogen', 'vermoeide halfgesloten ogen', 'bozige priemende ogen'],
+        mouthExpression: ['mond volledig ontspannen', 'subtiel gespannen mond', 'lippen op elkaar geperst', 'lichte lachlijn in de mond', 'mondhoeken neergetrokken', 'lip tussen de tanden', 'licht geopende mond'],
+        tensionLevel: ['ontspannen gezichtsspieren', 'lichte spanning in het gezicht', 'duidelijke spanning in kaken en mond', 'zeer gespannen uitdrukking']
+      }
+    },
+    fantasy: {
+      title: 'Fantasy opties',
+      items: {
+        fantasyEars: ['licht puntige oren', 'duidelijk elfachtige oren', 'lange verfijnde elf-oren', 'vinachtige oren', 'brede fae-oren', 'kleine demonische oorpunten'],
+        fantasyEyes: ['subtiele gouden spikkels in de iris', 'katachtige pupillen', 'verticale reptielpupillen', 'gloeiende irissen', 'dubbelkleurige magische irissen', 'mistige parelmoer-ogen'],
+        fantasySkin: ['lichte iriserende huidgloed', 'subtiele schubjes langs slapen', 'fijne glinstering op jukbeenderen', 'natuurlijke runes onder de huid', 'bloembladachtige markeringen'],
+        fantasyMarks: ['geen extra markeringen', 'maanvormige markering op voorhoofd', 'zachte magische stippen bij de ogen', 'runische gezichtslijnen', 'bioluminescente sproetjes'],
+        fangs: ['geen zichtbare fangs', 'subtiel verlengde canines', 'duidelijke fangs', 'kleine onderfangs'],
+        hornsFace: ['geen hoorns zichtbaar', 'kleine hoornknoppen bij de haarlijn', 'fijne gebogen hoorns die net zichtbaar zijn', 'kroonachtige hoornbasis aan het voorhoofd'],
+        auraFace: ['geen zichtbare magie', 'subtiele magische gloed rond de ogen', 'stofachtige vonkjes rond het gezicht', 'nevelige magie om wangen en slapen']
+      }
+    },
+    cyber: {
+      title: 'Cyberware opties',
+      items: {
+        cyberEyes: ['één subtiele cybernetische lens', 'dubbele cyberlenzen', 'oplichtende iris-ring overlay', 'volledig synthetisch oog aan één zijde', 'HUD-projectie zichtbaar in de pupil'],
+        facePlates: ['geen gezichtsplaten', 'kleine plaatlijn bij slaap', 'subtiele kaakplaat', 'paneellijnen rond jukbeen', 'gedeeltelijke wangplaat', 'panelen rond een oogkas'],
+        seamLines: ['nauwelijks zichtbare seam lines', 'fijne technologische naden langs de haarlijn', 'symmetrische naden over slapen en kaak', 'duidelijke service-seams langs gezichtsplaten'],
+        ports: ['geen zichtbare poorten', 'kleine data-poort achter het oor', 'nekpoort zichtbaar aan de zijkant', 'jack-in poort aan slaap of jukbeen'],
+        dermalLights: ['geen lichtaccenten', 'zachte witte statuslichten', 'koel blauwe lichtlijnen', 'paarse neonaccenten', 'rode diagnostische stipjes', 'turquoise circuitgloed'],
+        jawware: ['geen kaakmodificatie', 'subtiele synthetische kaakversteviging', 'mechanische kaaklijn-sectie', 'gedeeltelijk metalen onderkaak'],
+        voiceMod: ['geen zichtbare stemmod', 'subtiele keelplaat', 'lichte halsversteviging', 'zichtbare vocoderplaat in de hals'],
+        skinTech: ['nauwelijks zichtbare synthskin', 'synthskin met gladde afwerking', 'gedeeltelijke transparante panelen', 'zichtbare microcircuittextuur onder de huid'],
+        wearState: ['fabrieksnetjes onderhouden cyberware', 'licht gebruikte cyberware', 'gebruikssporen en krasjes', 'zwaar gebruikte geïmproviseerde cyberware'],
+        styleFlavor: ['corporate nette afwerking', 'street-tech afwerking', 'militaire utilitaire afwerking', 'underground modderige hackjob', 'strakke luxe high-end afwerking']
+      }
+    }
+  };
+
+  const OPTIONAL_SECTIONS = { expression: 'expressionToggle', fantasy: 'fantasyToggle', cyber: 'cyberToggle' };
+  const state = { values: {}, locks: {}, rngSeed: '', history: [] };
+
+  function countStats() {
+    let featureCount = 0, optionCount = 0;
+    Object.values(DATA).forEach(section => {
+      Object.values(section.items).forEach(arr => {
+        featureCount += 1;
+        optionCount += arr.length;
+      });
+    });
+    document.getElementById('featureCountPill').textContent = `${featureCount} features`;
+    document.getElementById('optionCountPill').textContent = `${optionCount} opties`;
+  }
+
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    }
+  }
+
+  function stringToSeed(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = h << 13 | h >>> 19;
+    }
+    return (h >>> 0);
+  }
+
+  function setSeed(seedString) {
+    const clean = String(seedString || Math.floor(Math.random()*1e9));
+    state.rngSeed = clean;
+    state.rng = mulberry32(stringToSeed(clean));
+    document.getElementById('seedInput').value = clean;
+    document.getElementById('statSeed').textContent = clean;
+  }
+
+  function randIndex(max) { return Math.floor(state.rng() * max); }
+
+  function isSectionActive(sectionKey) {
+    if (!OPTIONAL_SECTIONS[sectionKey]) return true;
+    return document.getElementById(OPTIONAL_SECTIONS[sectionKey]).checked;
+  }
+
+  function visibleSectionKeys() {
+    return Object.keys(DATA).filter(k => isSectionActive(k));
+  }
+
+  function getIntensity(sectionKey) {
+    if (sectionKey === 'fantasy') return document.getElementById('fantasyLevel').value;
+    if (sectionKey === 'cyber') return document.getElementById('cyberLevel').value;
+    if (sectionKey === 'expression') return document.getElementById('expressionLevel').value;
+    return 'normal';
+  }
+
+  function filterByIntensity(sectionKey, featureKey, options) {
+    const level = getIntensity(sectionKey);
+    if (!['fantasy','cyber','expression'].includes(sectionKey)) return options;
+
+    const subtleMap = {
+      fantasy: ['geen', 'licht', 'subtiele', 'subtiel', 'kleine'],
+      cyber: ['geen', 'subtiele', 'subtiel', 'kleine', 'nauwelijks', 'licht'],
+      expression: ['volledig neutrale', 'zachte', 'lichte', 'subtiel', 'ontspannen']
+    };
+    const clearMap = {
+      fantasy: ['duidelijk', 'subtiele', 'subtiel', 'licht', 'kleine', 'geen'],
+      cyber: ['duidelijke', 'zichtbare', 'subtiele', 'kleine', 'licht', 'geen'],
+      expression: ['lichte', 'duidelijke', 'zachte', 'nieuwsgierige', 'serieuze', 'voorzichtige']
+    };
+    const heavyMap = {
+      fantasy: ['duidelijke', 'lange', 'gloeiende', 'runische', 'bioluminescente', 'kroonachtige', 'nevelige'],
+      cyber: ['volledig', 'gedeeltelijk', 'mechanische', 'duidelijke', 'zichtbare', 'turquoise', 'underground', 'militaire', 'paneel'],
+      expression: ['boze', 'verdrietige', 'intense', 'zeer gespannen', 'gefronste', 'wijdere', 'lippen op elkaar geperst']
+    };
+
+    let rules;
+    if (level === 'subtle') rules = subtleMap[sectionKey];
+    else if (level === 'clear') rules = clearMap[sectionKey];
+    else rules = heavyMap[sectionKey];
+
+    let filtered = options.filter(opt => rules.some(r => opt.toLowerCase().includes(r)));
+    if (!filtered.length) filtered = options;
+    return filtered;
+  }
+
+  function rollFeature(sectionKey, featureKey, force=false) {
+    if (state.locks[featureKey] && !force) return;
+    const options = DATA[sectionKey].items[featureKey];
+    const filtered = filterByIntensity(sectionKey, featureKey, options);
+    state.values[featureKey] = filtered[randIndex(filtered.length)];
+  }
+
+  function generateAll(visibleOnly=false) {
+    const targetSections = visibleOnly ? visibleSectionKeys() : Object.keys(DATA);
+    targetSections.forEach(sectionKey => {
+      if (visibleOnly || isSectionActive(sectionKey)) {
+        Object.keys(DATA[sectionKey].items).forEach(featureKey => rollFeature(sectionKey, featureKey));
+      }
+    });
+    renderAll();
+  }
+
+  function rollSection(sectionKey) {
+    Object.keys(DATA[sectionKey].items).forEach(featureKey => rollFeature(sectionKey, featureKey));
+    renderAll();
+  }
+
+  function sectionOfFeature(featureKey) {
+    for (const [sectionKey, section] of Object.entries(DATA)) {
+      if (featureKey in section.items) return sectionKey;
+    }
+    return null;
+  }
+
+  function labelize(key) {
+    return key
+      .replace(/([A-Z])/g, ' $1')
+      .replace(/^./, c => c.toUpperCase())
+      .replace('Overall Face Shape', 'Gezichtsvorm')
+      .replace('Face Length', 'Gezichtslengte')
+      .replace('Face Width', 'Gezichtsbreedte')
+      .replace('Forehead Height', 'Voorhoofdhoogte')
+      .replace('Forehead Width', 'Voorhoofdbreedte')
+      .replace('Brow Ridge', 'Brow ridge')
+      .replace('Cheekbone Height', 'Jukbeenhoogte')
+      .replace('Cheekbone Width', 'Jukbeenbreedte')
+      .replace('Midface Height', 'Midface')
+      .replace('Jaw Shape', 'Kaakvorm')
+      .replace('Jaw Width', 'Kaakbreedte')
+      .replace('Chin Shape', 'Kinvorm')
+      .replace('Chin Projection', 'Kinprojectie')
+      .replace('Chin Height', 'Kinhoogte')
+      .replace('Profile Balance', 'Profiel')
+      .replace('Eye Spacing', 'Oogafstand')
+      .replace('Eye Height Placement', 'Ooghoogte')
+      .replace('Brow To Eye Distance', 'Brow-oogafstand')
+      .replace('Nose Start', 'Neusaanzet')
+      .replace('Nose Length', 'Neuslengte')
+      .replace('Nose To Mouth Distance', 'Neus-mondafstand')
+      .replace('Mouth Height Placement', 'Mondhoogte')
+      .replace('Mouth Width Placement', 'Mondbreedte')
+      .replace('Lower Face Ratio', 'Ondergezicht verhouding')
+      .replace('Ear Height Placement', 'Oorhoogte')
+      .replace('Ear Angle', 'Oorhoek')
+      .replace('Asymmetry Level', 'Asymmetrie')
+      .replace('Brow Density', 'Wenkbrauwdichtheid')
+      .replace('Brow Shape', 'Wenkbrauwvorm')
+      .replace('Brow Length', 'Wenkbrauwlengte')
+      .replace('Brow Tail', 'Wenkbrauwstaart')
+      .replace('Brow Texture', 'Wenkbrauwtextuur')
+      .replace('Brow Color', 'Wenkbrauwkleur')
+      .replace('Eye Shape', 'Oogvorm')
+      .replace('Eye Size', 'Ooggrootte')
+      .replace('Upper Lid', 'Bovenooglid')
+      .replace('Lower Lid', 'Onderooglid')
+      .replace('Lash Density', 'Wimperdichtheid')
+      .replace('Iris Size', 'Irisgrootte')
+      .replace('Iris Color', 'Iriskleur')
+      .replace('Sclera Visibility', 'Oogwit zichtbaarheid')
+      .replace('Eye Focus', 'Blik')
+      .replace('Crow Feet', 'Kraaienpootjes')
+      .replace('Undereye Shadow', 'Schaduw onder ogen')
+      .replace('Nose Bridge', 'Neusbrug')
+      .replace('Nose Bridge Width', 'Breedte neusbrug')
+      .replace('Nose Tip', 'Neuspunt')
+      .replace('Nostril Size', 'Neusgat grootte')
+      .replace('Alar Width', 'Breedte neusvleugels')
+      .replace('Columella', 'Columella')
+      .replace('Nose Projection', 'Neusprojectie')
+      .replace('Nose Texture', 'Neustextuur')
+      .replace('Nose Symmetry', 'Neussymmetrie')
+      .replace('Lip Volume Upper', 'Bovenlip volume')
+      .replace('Lip Volume Lower', 'Onderlip volume')
+      .replace('Cupid Bow', 'Cupido-boog')
+      .replace('Lip Shape', 'Lipvorm')
+      .replace('Mouth Corners', 'Mondhoeken')
+      .replace('Philtrum', 'Philtrum')
+      .replace('Lip Texture', 'Liptextuur')
+      .replace('Teeth Visibility', 'Tanden zichtbaar')
+      .replace('Teeth Shape', 'Tandvorm')
+      .replace('Smile Line', 'Lachlijnen')
+      .replace('Ear Size', 'Oorgrootte')
+      .replace('Lobe Type', 'Oorlel type')
+      .replace('Helix Shape', 'Helixvorm')
+      .replace('Ear Detail', 'Oorstructuur')
+      .replace('Sideburn Area', 'Zone bij oren')
+      .replace('Skin Depth', 'Huidskleur diepte')
+      .replace('Undertone', 'Ondertoon')
+      .replace('Skin Texture', 'Huidtextuur')
+      .replace('Skin Finish', 'Huidfinish')
+      .replace('Blush Tone', 'Blostint')
+      .replace('Sun Exposure', 'Zoninvloed')
+      .replace('Pores', 'Poriën')
+      .replace('Skin Marks', 'Huidoneffenheden')
+      .replace('Freckles Pattern', 'Sproetjes')
+      .replace('Moles', 'Moedervlekken')
+      .replace('Scars', 'Littekens')
+      .replace('Acne Scars', 'Acne-littekens')
+      .replace('Birthmark', 'Geboortevlek')
+      .replace('Dimples', 'Kuiltjes')
+      .replace('Facial Hair', 'Gezichtshaar')
+      .replace('Piercings', 'Piercings')
+      .replace('Makeup Amount', 'Hoeveelheid make-up')
+      .replace('Makeup Focus', 'Make-up focus')
+      .replace('Glasses', 'Bril')
+      .replace('Wrinkles', 'Rimpels')
+      .replace('Face Paint', 'Face paint')
+      .replace('Hairline', 'Haarlijn')
+      .replace('Baby Hairs', 'Babyhaartjes')
+      .replace('Parting', 'Scheiding')
+      .replace('Fringe', 'Pony')
+      .replace('Frame Length', 'Gezichtsomlijsting')
+      .replace('Hair Texture Front', 'Haartextuur bij gezicht')
+      .replace('Visible Hair Color', 'Zichtbare haarkleur')
+      .replace('Base Expression', 'Basisuitdrukking')
+      .replace('Brow Expression', 'Wenkbrauwuitdrukking')
+      .replace('Eye Expression', 'Ooguitdrukking')
+      .replace('Mouth Expression', 'Monduitdrukking')
+      .replace('Tension Level', 'Spanning in gezicht')
+      .replace('Fantasy Ears', 'Fantasy oren')
+      .replace('Fantasy Eyes', 'Fantasy ogen')
+      .replace('Fantasy Skin', 'Fantasy huiddetails')
+      .replace('Fantasy Marks', 'Fantasy markeringen')
+      .replace('Fangs', 'Fangs')
+      .replace('Horns Face', 'Hoorns')
+      .replace('Aura Face', 'Magische aura')
+      .replace('Cyber Eyes', 'Cyberogen')
+      .replace('Face Plates', 'Gezichtsplaten')
+      .replace('Seam Lines', 'Cybernaden')
+      .replace('Ports', 'Poorten')
+      .replace('Dermal Lights', 'Lichtaccenten')
+      .replace('Jawware', 'Kaakware')
+      .replace('Voice Mod', 'Keel/stemmod')
+      .replace('Skin Tech', 'Synthskin')
+      .replace('Wear State', 'Slijtage')
+      .replace('Style Flavor', 'Cyberstijl');
+  }
+
+  function activeModeText() {
+    const modes = ['Mens'];
+    if (document.getElementById('expressionToggle').checked) modes.push('Uitdrukking');
+    if (document.getElementById('fantasyToggle').checked) modes.push('Fantasy');
+    if (document.getElementById('cyberToggle').checked) modes.push('Cyberware');
+    return modes.join(' + ');
+  }
+
+  function buildSummary() {
+    const parts = [];
+    const prompts = [];
+    visibleSectionKeys().forEach(sectionKey => {
+      const section = DATA[sectionKey];
+      const segment = [];
+      Object.keys(section.items).forEach(featureKey => {
+        const val = state.values[featureKey];
+        if (val) segment.push(`${labelize(featureKey)}: ${val}`);
+      });
+      if (segment.length) {
+        parts.push(`${section.title}\n- ${segment.join('\n- ')}`);
+        prompts.push(...segment.map(s => s.split(': ').slice(1).join(': ')));
+      }
+    });
+    const summary = parts.join('\n\n');
+    const prompt = `Create a portrait-focused character design with a strong emphasis on facial structure and facial feature placement. Include the following details: ${prompts.join(', ')}. Keep the result visually coherent, realistic in anatomy unless fantasy/cyberware details are specified, and ensure the facial proportions and positions are clearly reflected.`;
+    return { summary, prompt };
+  }
+
+  function renderSections() {
+    const host = document.getElementById('sectionsHost');
+    host.innerHTML = '';
+    visibleSectionKeys().forEach(sectionKey => {
+      const section = DATA[sectionKey];
+      const wrap = document.createElement('section');
+      wrap.className = 'section';
+      wrap.innerHTML = `
+        <div class="section-head">
+          <div>
+            <h2>${section.title}</h2>
+            <div class="small">${Object.keys(section.items).length} features</div>
+          </div>
+          <div class="section-tools">
+            <button class="btn-secondary btn-tiny" data-section-roll="${sectionKey}">Rol sectie</button>
+            <button class="btn-secondary btn-tiny" data-section-lock="${sectionKey}">Lock sectie</button>
+            <button class="btn-secondary btn-tiny" data-section-unlock="${sectionKey}">Unlock sectie</button>
+          </div>
+        </div>
+        <div class="cards"></div>
+      `;
+      const cards = wrap.querySelector('.cards');
+      Object.keys(section.items).forEach(featureKey => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="label">
+            <span>${labelize(featureKey)}</span>
+            <span class="tag">${section.title}</span>
+          </div>
+          <div class="small">${section.items[featureKey].length} opties</div>
+          <div class="value" id="value-${featureKey}">${state.values[featureKey] || ''}</div>
+          <div class="controls">
+            <button class="btn-secondary btn-tiny" data-roll="${featureKey}">Rol</button>
+            <button class="btn-secondary btn-tiny lock ${state.locks[featureKey] ? 'active':''}" data-lock="${featureKey}">${state.locks[featureKey] ? 'Gelockt' : 'Lock'}</button>
+          </div>
+        `;
+        cards.appendChild(card);
+      });
+      host.appendChild(wrap);
+    });
+
+    host.querySelectorAll('[data-roll]').forEach(btn => btn.addEventListener('click', () => {
+      const featureKey = btn.dataset.roll;
+      rollFeature(sectionOfFeature(featureKey), featureKey, false);
+      renderAll();
+    }));
+    host.querySelectorAll('[data-lock]').forEach(btn => btn.addEventListener('click', () => {
+      const featureKey = btn.dataset.lock;
+      state.locks[featureKey] = !state.locks[featureKey];
+      renderAll();
+    }));
+    host.querySelectorAll('[data-section-roll]').forEach(btn => btn.addEventListener('click', () => rollSection(btn.dataset.sectionRoll)));
+    host.querySelectorAll('[data-section-lock]').forEach(btn => btn.addEventListener('click', () => {
+      Object.keys(DATA[btn.dataset.sectionLock].items).forEach(k => state.locks[k] = true);
+      renderAll();
+    }));
+    host.querySelectorAll('[data-section-unlock]').forEach(btn => btn.addEventListener('click', () => {
+      Object.keys(DATA[btn.dataset.sectionUnlock].items).forEach(k => state.locks[k] = false);
+      renderAll();
+    }));
+  }
+
+  function renderSummary() {
+    const { summary, prompt } = buildSummary();
+    document.getElementById('summaryOutput').textContent = summary;
+    document.getElementById('promptOutput').textContent = prompt;
+    document.getElementById('statFeatures').textContent = visibleSectionKeys().reduce((sum, key) => sum + Object.keys(DATA[key].items).length, 0);
+    document.getElementById('statMode').textContent = activeModeText();
+  }
+
+  function renderFeatureSelect() {
+    const sel = document.getElementById('featureSelect');
+    const existing = sel.value;
+    sel.innerHTML = '';
+    visibleSectionKeys().forEach(sectionKey => {
+      const group = document.createElement('optgroup');
+      group.label = DATA[sectionKey].title;
+      Object.keys(DATA[sectionKey].items).forEach(featureKey => {
+        const opt = document.createElement('option');
+        opt.value = featureKey;
+        opt.textContent = labelize(featureKey);
+        group.appendChild(opt);
+      });
+      sel.appendChild(group);
+    });
+    if (existing) sel.value = existing;
+  }
+
+  function saveHistory(name='') {
+    const history = JSON.parse(localStorage.getItem('facegen_history') || '[]');
+    const entry = {
+      id: Date.now(),
+      name: name || `Bewaring ${new Date().toLocaleString()}`,
+      seed: state.rngSeed,
+      values: state.values,
+      locks: state.locks,
+      toggles: {
+        expression: document.getElementById('expressionToggle').checked,
+        expressionLevel: document.getElementById('expressionLevel').value,
+        fantasy: document.getElementById('fantasyToggle').checked,
+        fantasyLevel: document.getElementById('fantasyLevel').value,
+        cyber: document.getElementById('cyberToggle').checked,
+        cyberLevel: document.getElementById('cyberLevel').value
+      }
+    };
+    history.unshift(entry);
+    localStorage.setItem('facegen_history', JSON.stringify(history.slice(0, 25)));
+    loadHistoryList();
+  }
+
+  function loadHistoryList() {
+    const list = JSON.parse(localStorage.getItem('facegen_history') || '[]');
+    const sel = document.getElementById('historySelect');
+    sel.innerHTML = '';
+    if (!list.length) {
+      const opt = document.createElement('option');
+      opt.textContent = 'Geen opgeslagen geschiedenis';
+      opt.value = '';
+      sel.appendChild(opt);
+      return;
+    }
+    list.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = `${item.name} — seed ${item.seed}`;
+      sel.appendChild(opt);
+    });
+  }
+
+  function restoreHistory() {
+    const id = document.getElementById('historySelect').value;
+    const list = JSON.parse(localStorage.getItem('facegen_history') || '[]');
+    const item = list.find(x => String(x.id) === String(id));
+    if (!item) return;
+    state.values = item.values || {};
+    state.locks = item.locks || {};
+    document.getElementById('expressionToggle').checked = !!item.toggles.expression;
+    document.getElementById('expressionLevel').value = item.toggles.expressionLevel || 'subtle';
+    document.getElementById('fantasyToggle').checked = !!item.toggles.fantasy;
+    document.getElementById('fantasyLevel').value = item.toggles.fantasyLevel || 'subtle';
+    document.getElementById('cyberToggle').checked = !!item.toggles.cyber;
+    document.getElementById('cyberLevel').value = item.toggles.cyberLevel || 'subtle';
+    setSeed(item.seed || Math.floor(Math.random()*1e9));
+    renderAll();
+  }
+
+  function renderAll() {
+    renderFeatureSelect();
+    renderSections();
+    renderSummary();
+  }
+
+  function copyText(text) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  }
+
+  function init() {
+    countStats();
+    setSeed(Math.floor(Math.random()*1e9));
+
+    Object.keys(DATA).forEach(sectionKey => {
+      Object.keys(DATA[sectionKey].items).forEach(featureKey => {
+        state.locks[featureKey] = false;
+        rollFeature(sectionKey, featureKey, true);
+      });
+    });
+    renderAll();
+    loadHistoryList();
+
+    document.getElementById('generateAllBtn').addEventListener('click', () => { setSeed(document.getElementById('seedInput').value || Math.floor(Math.random()*1e9)); generateAll(false); });
+    document.getElementById('randomizeVisibleBtn').addEventListener('click', () => { setSeed(document.getElementById('seedInput').value || Math.floor(Math.random()*1e9)); generateAll(true); });
+    document.getElementById('unlockAllBtn').addEventListener('click', () => { Object.keys(state.locks).forEach(k => state.locks[k] = false); renderAll(); });
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => { localStorage.removeItem('facegen_history'); loadHistoryList(); });
+    document.getElementById('copySummaryBtn').addEventListener('click', () => copyText(document.getElementById('summaryOutput').textContent));
+    document.getElementById('copyPromptBtn').addEventListener('click', () => copyText(document.getElementById('promptOutput').textContent));
+    document.getElementById('applySeedBtn').addEventListener('click', () => { setSeed(document.getElementById('seedInput').value || Math.floor(Math.random()*1e9)); generateAll(true); });
+    document.getElementById('newSeedBtn').addEventListener('click', () => { setSeed(Math.floor(Math.random()*1e9)); generateAll(true); });
+    document.getElementById('rollOneBtn').addEventListener('click', () => {
+      const featureKey = document.getElementById('featureSelect').value;
+      if (!featureKey) return;
+      rollFeature(sectionOfFeature(featureKey), featureKey);
+      renderAll();
+    });
+    document.getElementById('lockOneBtn').addEventListener('click', () => {
+      const featureKey = document.getElementById('featureSelect').value;
+      if (!featureKey) return;
+      state.locks[featureKey] = !state.locks[featureKey];
+      renderAll();
+    });
+    document.getElementById('saveCurrentBtn').addEventListener('click', () => saveHistory());
+    document.getElementById('loadHistoryBtn').addEventListener('click', restoreHistory);
+
+    ['expressionToggle','fantasyToggle','cyberToggle','expressionLevel','fantasyLevel','cyberLevel'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderAll);
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+    }
+  }
+  init();
+  </script>
+</body>
+</html>
